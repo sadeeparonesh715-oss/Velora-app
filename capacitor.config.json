@@ -1,0 +1,9 @@
+{
+  "appId": "com.sadeepa.velora",
+  "appName": "Velora",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
