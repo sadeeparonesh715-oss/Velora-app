@@ -885,6 +885,295 @@
     window.addEventListener("load", () => setTimeout(checkVeloraUpdate, 2000));
   })();
 </script>
+<!-- === VELORA v2.2.0 UPGRADE PACK === -->
+<style>
+  /* 1. Smooth, Zero-Lag Scrolling & GPU Acceleration */
+  html, body, .songs-list, .track-list, main {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+  .song-card, .track-item, [class*="song"], [class*="track"] {
+    content-visibility: auto;
+    contain-intrinsic-size: 72px;
+    will-change: transform;
+    transform: translateZ(0);
+  }
+
+  /* 2. Ultra-Smooth Welcome Wheel (Zero Lag / Silky Touch) */
+  [class*="wheel"], #welcome-wheel, #wheel-container, .wheel {
+    will-change: transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    touch-action: pan-y;
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 3. Mini Floating Audio Visualizer + EQ Button */
+  #velora-mini-viz-bar {
+    position: fixed;
+    right: 14px;
+    bottom: 88px;
+    z-index: 9998;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(28, 22, 20, 0.92);
+    border: 1px solid rgba(255, 122, 89, 0.45);
+    border-radius: 999px;
+    padding: 6px 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    cursor: pointer;
+    user-select: none;
+  }
+  .velora-viz-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 18px;
+  }
+  .velora-viz-bars span {
+    width: 3px;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #ffb5a1, #FF7A59);
+    transition: height 0.12s ease;
+  }
+  #velora-mini-viz-bar.playing .velora-viz-bars span {
+    animation: veloraWave 0.7s ease-in-out infinite alternate;
+  }
+  #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(2) { animation-delay: 0.15s; }
+  #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(3) { animation-delay: 0.3s; }
+  #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(4) { animation-delay: 0.45s; }
+  @keyframes veloraWave {
+    0% { height: 4px; }
+    100% { height: 18px; }
+  }
+  #velora-eq-label {
+    color: #ffb5a1;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.4px;
+  }
+
+  /* 4. Equalizer / Bass Boost Drawer Modal */
+  #velora-eq-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.68);
+    z-index: 99998;
+    align-items: flex-end;
+    justify-content: center;
+    backdrop-filter: blur(5px);
+  }
+  .velora-eq-sheet {
+    background: #1c1614;
+    border-top: 1px solid rgba(255,122,89,0.45);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 20px 28px;
+    width: 100%;
+    max-width: 480px;
+    color: #fff;
+    font-family: system-ui, -apple-system, sans-serif;
+    box-shadow: 0 -10px 40px rgba(0,0,0,0.6);
+  }
+  .velora-eq-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 14px 0 18px;
+  }
+  .velora-eq-preset {
+    padding: 8px 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,122,89,0.3);
+    background: rgba(255,255,255,0.04);
+    color: #e6dcd8;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .velora-eq-preset.active {
+    background: linear-gradient(135deg, #FF7A59, #ff5533);
+    color: #fff;
+    border-color: transparent;
+  }
+  .velora-slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #d6ccc8;
+  }
+  .velora-slider-row input[type="range"] {
+    flex: 1;
+    accent-color: #FF7A59;
+  }
+</style>
+
+<!-- Mini Floating Audio Visualizer + EQ Trigger -->
+<div id="velora-mini-viz-bar" title="Open Equalizer & Bass Boost">
+  <div class="velora-viz-bars">
+    <span></span><span></span><span></span><span></span>
+  </div>
+  <span id="velora-eq-label">EQ</span>
+</div>
+
+<!-- Equalizer & Bass Boost Modal -->
+<div id="velora-eq-modal">
+  <div class="velora-eq-sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0; color:#FF7A59; font-size:18px;">🎛️ Equalizer & Bass Boost</h3>
+      <button id="velora-eq-close" style="background:transparent; border:none; color:#a89b96; font-size:20px; cursor:pointer;">✕</button>
+    </div>
+
+    <div class="velora-eq-presets">
+      <button class="velora-eq-preset active" data-preset="normal">Normal</button>
+      <button class="velora-eq-preset" data-preset="bass">Bass Boost</button>
+      <button class="velora-eq-preset" data-preset="rap">Rap / Hip-Hop</button>
+      <button class="velora-eq-preset" data-preset="pop">Pop</button>
+    </div>
+
+    <div class="velora-slider-row">
+      <span style="width:74px;">Bass</span>
+      <input id="velora-bass-slider" type="range" min="-6" max="12" value="0">
+      <span id="velora-bass-val" style="width:36px; text-align:right;">0dB</span>
+    </div>
+    <div class="velora-slider-row">
+      <span style="width:74px;">Mid</span>
+      <input id="velora-mid-slider" type="range" min="-6" max="6" value="0">
+      <span id="velora-mid-val" style="width:36px; text-align:right;">0dB</span>
+    </div>
+    <div class="velora-slider-row">
+      <span style="width:74px;">Treble</span>
+      <input id="velora-treble-slider" type="range" min="-6" max="10" value="0">
+      <span id="velora-treble-val" style="width:36px; text-align:right;">0dB</span>
+    </div>
+
+    <p style="margin:12px 0 0; font-size:11px; color:#9e928d; text-align:center;">
+      Tip: Tap "Rap / Hip-Hop" for punchy bass & crisp English Rap vocals.
+    </p>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // 1. Extra English Rap Tracks (Jamendo / Free-to-stream metadata ready)
+    window.VELORA_EXTRA_ENGLISH_RAPS = [
+      { title: "Midnight Flow", artist: "Velora Rap Collective", genre: "English Rap", tag: "rap" },
+      { title: "Street Ambition", artist: "K-Flow", genre: "English Rap", tag: "hiphop" },
+      { title: "No Limits (Freestyle)", artist: "Young Nova", genre: "English Rap", tag: "rap" },
+      { title: "City Lights Cypher", artist: "TreyV", genre: "English Rap", tag: "hiphop" },
+      { title: "Hustle & Heart", artist: "D-Rize", genre: "English Rap", tag: "rap" },
+      { title: "Gold Rush Beats", artist: "Metro Kid", genre: "English Rap", tag: "trap" }
+    ];
+
+    // 2. Visualizer sync with any <audio> element on the page
+    const vizBar = document.getElementById("velora-mini-viz-bar");
+    const eqModal = document.getElementById("velora-eq-modal");
+    const eqClose = document.getElementById("velora-eq-close");
+    const bassSlider = document.getElementById("velora-bass-slider");
+    const midSlider = document.getElementById("velora-mid-slider");
+    const trebleSlider = document.getElementById("velora-treble-slider");
+    const bassVal = document.getElementById("velora-bass-val");
+    const midVal = document.getElementById("velora-mid-val");
+    const trebleVal = document.getElementById("velora-treble-val");
+
+    let audioCtx, bassFilter, midFilter, trebleFilter, connectedEl;
+
+    function initEQ(audioEl) {
+      if (!audioEl || connectedEl === audioEl) return;
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        audioCtx = audioCtx || new AudioContext();
+        const src = audioCtx.createMediaElementSource(audioEl);
+
+        bassFilter = audioCtx.createBiquadFilter();
+        bassFilter.type = "lowshelf";
+        bassFilter.frequency.value = 120;
+
+        midFilter = audioCtx.createBiquadFilter();
+        midFilter.type = "peaking";
+        midFilter.frequency.value = 1000;
+
+        trebleFilter = audioCtx.createBiquadFilter();
+        trebleFilter.type = "highshelf";
+        trebleFilter.frequency.value = 4000;
+
+        src.connect(bassFilter);
+        bassFilter.connect(midFilter);
+        midFilter.connect(trebleFilter);
+        trebleFilter.connect(audioCtx.destination);
+        connectedEl = audioEl;
+        applyEQ();
+      } catch (e) {
+        // Already connected or CORS-restricted stream
+      }
+    }
+
+    function applyEQ() {
+      const b = Number(bassSlider.value);
+      const m = Number(midSlider.value);
+      const t = Number(trebleSlider.value);
+      bassVal.textContent = (b >= 0 ? "+" : "") + b + "dB";
+      midVal.textContent = (m >= 0 ? "+" : "") + m + "dB";
+      trebleVal.textContent = (t >= 0 ? "+" : "") + t + "dB";
+      if (bassFilter) bassFilter.gain.value = b;
+      if (midFilter) midFilter.gain.value = m;
+      if (trebleFilter) trebleFilter.gain.value = t;
+    }
+
+    const PRESETS = {
+      normal: [0, 0, 0],
+      bass: [8, 0, 2],
+      rap: [7, 2, 5],
+      pop: [3, 2, 4]
+    };
+
+    document.querySelectorAll(".velora-eq-preset").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".velora-eq-preset").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = PRESETS[btn.dataset.preset] || [0,0,0];
+        bassSlider.value = p[0];
+        midSlider.value = p[1];
+        trebleSlider.value = p[2];
+        applyEQ();
+      });
+    });
+
+    [bassSlider, midSlider, trebleSlider].forEach(sl => sl.addEventListener("input", applyEQ));
+
+    vizBar.addEventListener("click", () => { eqModal.style.display = "flex"; });
+    eqClose.addEventListener("click", () => { eqModal.style.display = "none"; });
+    eqModal.addEventListener("click", (e) => { if (e.target === eqModal) eqModal.style.display = "none"; });
+
+    // Auto-detect play/pause on audio elements
+    setInterval(() => {
+      const audio = document.querySelector("audio");
+      if (!audio) return;
+      if (!audio.paused && !audio.ended) {
+        vizBar.classList.add("playing");
+        initEQ(audio);
+      } else {
+        vizBar.classList.remove("playing");
+      }
+    }, 400);
+
+    // 3. Faster Welcome Wheel Load (preload optimization)
+    window.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll("img").forEach(img => {
+        if (!img.hasAttribute("loading")) img.setAttribute("loading", "lazy");
+      });
+    });
+  })();
+</script>
+<!-- === END VELORA v2.2.0 UPGRADE PACK === -->
 
 </body>
 </html>
