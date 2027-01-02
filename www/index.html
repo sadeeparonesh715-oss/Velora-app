@@ -3,1177 +3,845 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Velora v2.1 — Music Streaming</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <meta name="theme-color" content="#140f0e" />
+  <title>Velora Music v2.2</title>
   <style>
     :root {
-      --bg: #0E0707; --bg-2: #1A0B0B;
-      --surface: rgba(255, 255, 255, 0.055);
-      --surface-strong: rgba(255, 255, 255, 0.09);
-      --border: rgba(255, 255, 255, 0.1);
-      --accent: #FF5A4E; --accent-2: #FF8A65;
-      --glow: rgba(255, 90, 78, 0.42);
-      --text: #FFF7F5; --muted: #BFA8A4;
-      --nav-h: 66px; --mini-h: 66px;
-    }
-    body.theme-purple {
-      --bg: #0D0D14; --bg-2: #181326;
-      --accent: #8B5CF6; --accent-2: #EC4899;
-      --glow: rgba(139, 92, 246, 0.42); --muted: #A19EB8;
-    }
-    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 85% 8%, var(--glow) 0%, transparent 42%),
-                  radial-gradient(circle at 12% 88%, rgba(255, 90, 78, 0.2) 0%, transparent 45%),
-                  linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 100%);
-      color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column; user-select: none;
+      --bg: #140f0e;
+      --surface: #1e1715;
+      --surface-2: #2a201d;
+      --coral: #ff7a59;
+      --coral-2: #ff5533;
+      --coral-soft: #ffb5a1;
+      --text: #fff7f4;
+      --muted: #b3a49f;
+      --border: rgba(255, 122, 89, 0.22);
     }
 
-    /* ================= WELCOME SCREEN ================= */
-    #welcome-screen {
-      position: fixed; inset: 0; z-index: 300;
-      background: radial-gradient(circle at 75% 30%, var(--glow) 0%, transparent 50%), linear-gradient(160deg, #0D0606 0%, #1C0A0A 100%);
-      display: flex; flex-direction: column; justify-content: space-between; padding: 36px 22px 34px;
-      transition: opacity 0.4s ease, transform 0.4s ease; overflow: hidden;
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
-    #welcome-screen.hidden { opacity: 0; pointer-events: none; transform: scale(1.04); display: none; }
-    .welcome-copy { position: relative; z-index: 5; max-width: 240px; margin-top: 22vh; }
-    .welcome-eq { display: flex; align-items: flex-end; gap: 4px; height: 22px; margin-bottom: 14px; }
-    .welcome-eq span { width: 3px; border-radius: 3px; background: linear-gradient(180deg, var(--accent-2), var(--accent)); animation: eqPulse 1.1s ease-in-out infinite alternate; }
-    .welcome-eq span:nth-child(2) { height: 18px; animation-delay: 0.2s; }
-    .welcome-eq span:nth-child(3) { height: 10px; animation-delay: 0.4s; }
-    .welcome-eq span:nth-child(4) { height: 22px; animation-delay: 0.1s; }
-    .welcome-eq span:nth-child(5) { height: 12px; animation-delay: 0.35s; }
-    @keyframes eqPulse { from { transform: scaleY(0.45); } to { transform: scaleY(1); } }
-    .welcome-title { font-size: 32px; font-weight: 800; line-height: 1.12; letter-spacing: -0.6px; margin-bottom: 12px; }
-    .welcome-title span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .welcome-sub { font-size: 13px; color: var(--muted); line-height: 1.5; }
-    #wheel-viewport { position: absolute; top: 50%; right: -195px; width: 390px; height: 390px; margin-top: -195px; z-index: 3; touch-action: none; cursor: grab; }
-    #song-wheel { position: relative; width: 100%; height: 100%; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.22); will-change: transform; }
-    .wheel-item { position: absolute; top: 50%; left: 50%; width: 82px; height: 82px; margin: -41px 0 0 -41px; border-radius: 50%; overflow: hidden; border: 2px solid rgba(255,255,255,0.3); box-shadow: 0 10px 26px rgba(0,0,0,0.55); background: #221212; cursor: pointer; }
-    .wheel-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-    .welcome-hint { position: relative; z-index: 5; font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 10px; display: flex; align-items: center; gap: 6px; }
-    .welcome-footer { position: relative; z-index: 6; display: flex; justify-content: center; }
-    .start-pill { display: flex; align-items: center; justify-content: space-between; gap: 26px; background: rgba(255,255,255,0.08); backdrop-filter: blur(20px); border: 1px solid var(--border); padding: 8px 8px 8px 26px; border-radius: 40px; color: var(--text); font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 12px 32px rgba(0,0,0,0.45); min-width: 185px; }
-    .start-pill-icon { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px var(--glow); font-size: 15px; }
 
-    /* ================= MAIN APP ================= */
-    #app-content { flex: 1; overflow-y: auto; padding: 18px 18px 168px; scroll-behavior: smooth; }
-    #app-content::-webkit-scrollbar { width: 4px; }
-    #app-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 10px; }
-
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .user-row { display: flex; align-items: center; gap: 11px; cursor: pointer; }
-    .user-avatar {
-      width: 42px; height: 42px; border-radius: 50%; background: var(--surface-strong);
-      border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center;
-      overflow: hidden; flex-shrink: 0; color: var(--muted); font-size: 18px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      overflow-x: hidden;
     }
-    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .greeting-sub { font-size: 11px; color: var(--muted); }
-    .greeting-main { font-size: 16.5px; font-weight: 700; letter-spacing: -0.3px; }
-    .glass-circle-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(12px); }
 
-    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 18px; padding-bottom: 2px; }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 7px 16px; border-radius: 22px; font-size: 12.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: 0.22s; }
-    .tab-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; box-shadow: 0 5px 16px var(--glow); }
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: rgba(20, 15, 14, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: 0.3px;
+    }
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--coral), var(--coral-2));
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      box-shadow: 0 4px 14px rgba(255, 122, 89, 0.35);
+    }
+    .version-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--coral-soft);
+      background: rgba(255, 122, 89, 0.14);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
 
-    .section-title { font-size: 16px; font-weight: 700; margin: 18px 0 12px; display: flex; justify-content: space-between; align-items: center; }
-    .section-meta { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+    /* Container */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 130px;
+    }
 
-    .featured-card { position: relative; height: 172px; border-radius: 24px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 14px 36px rgba(0,0,0,0.45); cursor: pointer; margin-bottom: 6px; background: #1B0F0F; }
-    .featured-card img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.68); }
-    .featured-overlay { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(14,7,7,0.92) 8%, transparent 72%); display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
-    .featured-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -62%); width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.18); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-    .featured-title { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .featured-artist { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    /* Search */
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: var(--coral);
+    }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--coral), var(--coral-2));
+    }
 
-    .song-list { display: flex; flex-direction: column; gap: 10px; }
-    .song-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; background: var(--surface); border: 1px solid rgba(255,255,255,0.06); border-radius: 18px; backdrop-filter: blur(12px); cursor: pointer; }
-    .song-item:hover { background: var(--surface-strong); }
-    .song-item img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: #221212; flex-shrink: 0; }
-    .song-info { flex: 1; overflow: hidden; }
-    .song-info .title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .song-info .artist { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-    .round-play-btn { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 1px solid var(--border); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
-    .icon-btn { background: none; border: none; color: var(--muted); font-size: 17px; cursor: pointer; padding: 6px; }
-    .icon-btn.liked { color: var(--accent); }
-    .load-more-btn { width: 100%; margin-top: 14px; padding: 12px; border-radius: 20px; background: var(--surface-strong); border: 1px solid var(--border); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer; }
+    /* Ultra-smooth Welcome Wheel */
+    .wheel-section {
+      background: linear-gradient(160deg, rgba(255,122,89,0.14), rgba(30,23,21,0.95));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px 14px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .wheel-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--coral-soft);
+      margin: 0 0 4px;
+    }
+    .wheel-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+    .wheel-wrap {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      margin: 0 auto 12px;
+      touch-action: none;
+      user-select: none;
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 10px solid transparent;
+      border-right: 10px solid transparent;
+      border-top: 16px solid var(--coral);
+      z-index: 5;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    }
+    #wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 4px solid var(--coral);
+      background: conic-gradient(
+        #ff7a59 0deg 60deg,
+        #2d221f 60deg 120deg,
+        #ff5533 120deg 180deg,
+        #2d221f 180deg 240deg,
+        #ffb5a1 240deg 300deg,
+        #2d221f 300deg 360deg
+      );
+      position: relative;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+      cursor: grab;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      display: grid;
+      place-items: center;
+    }
+    #wheel:active { cursor: grabbing; }
+    .wheel-center {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #140f0e;
+      border: 2px solid var(--coral-soft);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: var(--coral-soft);
+      z-index: 2;
+    }
 
-    .journey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; backdrop-filter: blur(12px); }
-    .stat-val { font-size: 24px; font-weight: 800; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .stat-lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    /* Genre Filter Chips */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: linear-gradient(135deg, var(--coral), var(--coral-2));
+      color: #fff;
+      border-color: transparent;
+    }
 
-    .playlist-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
-    .playlist-row::-webkit-scrollbar { display: none; }
-    .pl-card { min-width: 135px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 12px; cursor: pointer; position: relative; }
-    .pl-card-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
-    .pl-card-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pl-card-count { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    /* Smooth Song List */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 2px 10px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .status-text {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .song-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.04);
+      cursor: pointer;
+      content-visibility: auto;
+      contain-intrinsic-size: 68px;
+      transform: translateZ(0);
+    }
+    .song-card.active {
+      border-color: var(--coral);
+      background: var(--surface-2);
+    }
+    .song-art {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #2b211e;
+      flex-shrink: 0;
+    }
+    .song-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .song-title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-artist {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .song-play-badge {
+      font-size: 18px;
+      color: var(--coral);
+      padding: 0 6px;
+    }
 
-    .search-box { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 11px 14px; gap: 10px; margin-bottom: 18px; backdrop-filter: blur(12px); }
-    .search-box input { flex: 1; background: none; border: none; color: var(--text); font-size: 14.5px; outline: none; }
-    .search-btn { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; padding: 7px 15px; border-radius: 16px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+    /* Mini Player Bar */
+    .player-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 80;
+      background: rgba(24, 18, 16, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px 12px;
+    }
+    .player-inner {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .player-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .player-art {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #2b211e;
+    }
+    .player-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .player-title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .player-artist {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .p-btn {
+      border: none;
+      background: var(--surface-2);
+      color: #fff;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .p-btn.play {
+      background: linear-gradient(135deg, var(--coral), var(--coral-2));
+    }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .progress-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--coral);
+    }
 
-    .settings-group { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 6px 14px; margin-bottom: 16px; backdrop-filter: blur(14px); }
-    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 2px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13.5px; }
-    .setting-row:last-child { border-bottom: none; }
-    .setting-label { display: flex; align-items: center; gap: 11px; font-weight: 500; }
-    .setting-label i { width: 18px; text-align: center; color: var(--accent-2); }
-    .toggle { position: relative; width: 44px; height: 24px; }
-    .toggle input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; background: rgba(255,255,255,0.16); border-radius: 20px; cursor: pointer; transition: 0.25s; }
-    .slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.25s; }
-    .toggle input:checked + .slider { background: var(--accent); }
-    .toggle input:checked + .slider::before { transform: translateX(20px); }
-    .pill-select { background: rgba(0,0,0,0.35); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; border-radius: 12px; font-size: 12px; outline: none; }
-    .action-chip { background: rgba(255,255,255,0.09); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .dev-about-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 15px 16px; background: linear-gradient(135deg, rgba(255,90,78,0.18), rgba(255,255,255,0.05)); border: 1px solid rgba(255,90,78,0.35); border-radius: 22px; color: var(--text); font-weight: 600; font-size: 14px; cursor: pointer; margin-top: 8px; }
+    /* Mini Floating Audio Visualizer + EQ Button */
+    #velora-mini-viz-bar {
+      position: fixed;
+      right: 14px;
+      bottom: 106px;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(28, 22, 20, 0.94);
+      border: 1px solid rgba(255, 122, 89, 0.5);
+      border-radius: 999px;
+      padding: 7px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      cursor: pointer;
+      user-select: none;
+    }
+    .velora-viz-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 16px;
+    }
+    .velora-viz-bars span {
+      width: 3px;
+      height: 5px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, var(--coral-soft), var(--coral));
+    }
+    #velora-mini-viz-bar.playing .velora-viz-bars span {
+      animation: veloraWave 0.65s ease-in-out infinite alternate;
+    }
+    #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(2) { animation-delay: 0.14s; }
+    #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(3) { animation-delay: 0.28s; }
+    #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(4) { animation-delay: 0.42s; }
+    @keyframes veloraWave {
+      0% { height: 4px; }
+      100% { height: 16px; }
+    }
+    #velora-eq-label {
+      color: var(--coral-soft);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
 
-    .view { display: none; }
-    .view.active { display: block; }
+    /* Equalizer Drawer */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(5px);
+    }
+    .modal-sheet {
+      background: #1c1614;
+      border-top: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 20px 20px 28px;
+      width: 100%;
+      max-width: 500px;
+      color: #fff;
+    }
+    .eq-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .eq-preset {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: #e6dcd8;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .eq-preset.active {
+      background: linear-gradient(135deg, var(--coral), var(--coral-2));
+      color: #fff;
+      border-color: transparent;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #d6ccc8;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--coral);
+    }
 
-    #mini-player { position: fixed; bottom: calc(var(--nav-h) + 18px); left: 14px; right: 14px; height: var(--mini-h); background: rgba(22,10,10,0.84); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 24px; display: none; align-items: center; padding: 0 12px; gap: 11px; z-index: 90; box-shadow: 0 12px 32px rgba(0,0,0,0.55); cursor: pointer; }
-    #mini-player.visible { display: flex; }
-    #mini-art { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--accent); will-change: transform; animation: spinSlow 14s linear infinite; animation-play-state: paused; }
-    #mini-art.spinning { animation-play-state: running; }
-    .mini-info { flex: 1; overflow: hidden; }
-    .mini-info .title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mini-info .artist { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    nav { position: fixed; bottom: 12px; left: 14px; right: 14px; height: var(--nav-h); background: rgba(18,9,9,0.84); backdrop-filter: blur(22px); border: 1px solid var(--border); border-radius: 36px; display: flex; justify-content: space-around; align-items: center; padding: 0 6px; z-index: 100; box-shadow: 0 12px 34px rgba(0,0,0,0.6); }
-    .nav-btn { background: none; border: none; color: var(--muted); display: flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 26px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.25s; }
-    .nav-btn i { font-size: 16px; }
-    .nav-btn span { display: none; }
-    .nav-btn.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 5px 18px var(--glow); }
-    .nav-btn.active span { display: inline; }
-
-    #full-player { position: fixed; inset: 0; z-index: 200; background: #0E0707; display: flex; flex-direction: column; justify-content: space-between; padding: 22px 22px 28px; transform: translateY(100%); transition: transform 0.36s cubic-bezier(0.22,1,0.36,1); overflow: hidden; }
-    #full-player.open { transform: translateY(0); }
-    #fp-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(55px) brightness(0.35); z-index: -1; }
-    .fp-header { display: flex; justify-content: space-between; align-items: center; }
-    .fp-label { font-size: 14px; font-weight: 600; }
-    .fp-disc-wrap { position: relative; width: 236px; height: 236px; margin: 10px auto; display: flex; align-items: center; justify-content: center; }
-    .fp-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; animation: spinSlow 24s linear infinite reverse; animation-play-state: paused; }
-    .fp-ring-svg.spinning { animation-play-state: running; }
-    #fp-art { width: 180px; height: 180px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(255,255,255,0.22); box-shadow: 0 18px 46px rgba(0,0,0,0.65); will-change: transform; animation: spinSlow 16s linear infinite; animation-play-state: paused; background: #1C0D0D; }
-    #fp-art.spinning { animation-play-state: running; }
-    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .no-anim #fp-art, .no-anim .fp-ring-svg, .no-anim #mini-art { animation: none !important; }
-    .fp-actions-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
-    .fp-action-pill { background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--text); padding: 6px 13px; border-radius: 20px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none; }
-    .fp-glass-card { background: rgba(255,255,255,0.065); backdrop-filter: blur(22px); border: 1px solid var(--border); border-radius: 28px; padding: 18px 18px 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); }
-    .fp-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
-    #fp-title { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #fp-artist { font-size: 13px; color: var(--muted); margin-top: 2px; }
-    .waveform-wrap { position: relative; height: 38px; display: flex; align-items: center; gap: 3px; cursor: pointer; margin-bottom: 6px; }
-    .wave-bar { flex: 1; border-radius: 4px; background: rgba(255,255,255,0.22); }
-    .wave-bar.active { background: linear-gradient(180deg, var(--accent-2), var(--accent)); }
-    #seek-bar { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-    .time-row { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 14px; }
-    .fp-controls { display: flex; justify-content: space-between; align-items: center; }
-    .ctrl-btn { background: none; border: none; color: #fff; font-size: 18px; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .play-circle { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: #fff; font-size: 21px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 10px 26px var(--glow); }
-
-    .modal-backdrop { position: fixed; inset: 0; z-index: 350; background: rgba(0,0,0,0.72); backdrop-filter: blur(10px); display: none; align-items: flex-end; justify-content: center; padding: 14px; }
-    .modal-backdrop.open { display: flex; }
-    .modal-sheet { width: 100%; max-width: 420px; max-height: 86vh; overflow-y: auto; background: linear-gradient(160deg, #241111, #120808); border: 1px solid rgba(255,90,78,0.32); border-radius: 28px; padding: 22px 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.65); }
-    .modal-title { font-size: 18px; font-weight: 800; text-align: center; margin-bottom: 14px; }
-    .form-field { margin-bottom: 11px; }
-    .form-field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
-    .form-field input, .form-field textarea { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; color: var(--text); font-size: 13.5px; outline: none; font-family: inherit; }
-    .profile-pic-editor { width: 92px; height: 92px; border-radius: 50%; margin: 0 auto 12px; background: var(--surface-strong); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; position: relative; font-size: 32px; color: var(--muted); }
-    .profile-pic-editor img { width: 100%; height: 100%; object-fit: cover; }
-    .close-modal-btn { width: 100%; padding: 11px; border-radius: 16px; border: none; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; margin-top: 8px; }
-    .secondary-btn { width: 100%; padding: 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer; margin-top: 8px; }
-    .lyrics-box { white-space: pre-wrap; line-height: 1.75; font-size: 14px; color: #F5E6E4; text-align: center; max-height: 55vh; overflow-y: auto; padding: 8px 4px; }
-
-    .dev-avatar-wrap { width: 94px; height: 94px; margin: 0 auto 12px; border-radius: 50%; padding: 3px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 0 24px var(--glow); }
-    .dev-avatar-wrap img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #1A0B0B; }
-    .dev-links { display: flex; flex-direction: column; gap: 9px; margin: 14px 0; }
-    .dev-link-btn { display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid var(--border); padding: 11px 16px; border-radius: 16px; font-size: 13.5px; font-weight: 600; }
-    .dev-link-btn i.lead { font-size: 18px; margin-right: 10px; color: var(--accent-2); }
-    .loader { text-align: center; padding: 24px; color: var(--muted); font-size: 13px; }
+    /* Update Popup */
+    .update-card {
+      background: #1c1614;
+      border: 1px solid rgba(255,122,89,0.45);
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      margin: auto;
+    }
   </style>
 </head>
 <body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot">♪</div>
+      <span>Velora</span>
+    </div>
+    <span class="version-pill">v2.2.0</span>
+  </header>
 
-  <!-- WELCOME SCREEN -->
-  <div id="welcome-screen">
-    <div id="wheel-viewport"><div id="song-wheel"></div></div>
-    <div class="welcome-copy">
-      <div class="welcome-eq"><span></span><span></span><span></span><span></span><span></span></div>
-      <h1 class="welcome-title">Discover<br><span>Music Made</span><br>For You</h1>
-      <p class="welcome-sub">Spin the wheel & tap any trending track to play instantly.</p>
-      <div class="welcome-hint"><i class="fa-solid fa-hand-pointer"></i> Drag to spin • Tap to play</div>
+  <main class="container">
+    <!-- Search -->
+    <div class="search-box">
+      <input id="searchInput" type="text" placeholder="Search English Rap, Pop, Chill..." />
+      <button id="searchBtn" class="btn">Search</button>
     </div>
-    <div class="welcome-footer">
-      <button class="start-pill" id="start-btn" onclick="enterHome()">
-        <span>Start</span>
-        <span class="start-pill-icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-      </button>
+
+    <!-- Fast & Smooth Welcome Wheel -->
+    <section class="wheel-section">
+      <h3 class="wheel-title">🎡 Spin for a Random Track</h3>
+      <p class="wheel-sub">Drag smoothly or tap Spin — instant & lag-free</p>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer"></div>
+        <div id="wheel">
+          <div class="wheel-center">SPIN</div>
+        </div>
+      </div>
+      <button id="spinBtn" class="btn" style="padding:10px 22px;">Spin Wheel</button>
+    </section>
+
+    <!-- Genres -->
+    <div class="chips" id="genreChips">
+      <button class="chip active" data-tag="hiphop">🔥 English Rap</button>
+      <button class="chip" data-tag="rap">🎤 Rap</button>
+      <button class="chip" data-tag="pop">✨ Pop</button>
+      <button class="chip" data-tag="chillout">🌙 Chill</button>
+      <button class="chip" data-tag="electronic">⚡ Electronic</button>
+      <button class="chip" data-tag="rock">🎸 Rock</button>
     </div>
+
+    <div class="section-head">
+      <h2 id="listTitle">🔥 English Rap Tracks</h2>
+      <span id="statusText" class="status-text">Loading...</span>
+    </div>
+
+    <div id="songList" class="song-list"></div>
+  </main>
+
+  <!-- Mini Floating Audio Visualizer + EQ Trigger -->
+  <div id="velora-mini-viz-bar" title="Open Equalizer & Bass Boost">
+    <div class="velora-viz-bars">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <span id="velora-eq-label">EQ</span>
   </div>
 
-  <!-- MAIN APP -->
-  <div id="app-content">
-    <div class="header">
-      <div class="user-row" onclick="openProfileModal()">
-        <div class="user-avatar" id="header-avatar"><i class="fa-solid fa-user"></i></div>
-        <div>
-          <div class="greeting-sub" id="greeting-text">Good Day</div>
-          <div class="greeting-main" id="header-user-name">No Name</div>
+  <!-- Player Bar -->
+  <footer class="player-bar">
+    <div class="player-inner">
+      <div class="player-top">
+        <img id="pArt" class="player-art" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%232a201d'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23ff7a59' font-size='28'%3E%E2%99%AA%3C/text%3E%3C/svg%3E" alt="art" />
+        <div class="player-info">
+          <div id="pTitle" class="player-title">Select a song</div>
+          <div id="pArtist" class="player-artist">Velora Music</div>
         </div>
+        <button id="prevBtn" class="p-btn">⏮</button>
+        <button id="playBtn" class="p-btn play">▶</button>
+        <button id="nextBtn" class="p-btn">⏭</button>
       </div>
-      <button class="glass-circle-btn" onclick="openWelcome()" title="Welcome Wheel"><i class="fa-solid fa-compact-disc"></i></button>
+      <div class="progress-wrap">
+        <span id="curTime">0:00</span>
+        <input id="seekBar" type="range" min="0" max="100" value="0" />
+        <span id="durTime">0:00</span>
+      </div>
     </div>
+  </footer>
 
-    <div id="view-home" class="view active">
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchHomeTab('all', this)">All</button>
-        <button class="tab-btn" onclick="switchHomeTab('music', this)">Music</button>
-        <button class="tab-btn" onclick="switchHomeTab('tracks', this)">Music Tracks</button>
-      </div>
-      <div class="section-title"><span>Top Trending</span><span class="section-meta" id="catalog-count">Loading...</span></div>
-      <div id="featured-slot"></div>
-      <div class="section-title"><span id="list-label">All Songs</span><span class="section-meta" id="shown-count"></span></div>
-      <div id="home-song-list" class="song-list"><div class="loader"><i class="fa-solid fa-spinner fa-spin"></i> Loading 500 songs...</div></div>
-      <button id="load-more-btn" class="load-more-btn" style="display:none;" onclick="loadMoreHome()">Load More Songs</button>
-    </div>
-
-    <div id="view-search" class="view">
-      <div class="section-title" style="margin-top:4px;">Search Music</div>
-      <div class="search-box">
-        <i class="fa-solid fa-magnifying-glass" style="color:var(--muted);"></i>
-        <input type="text" id="search-input" placeholder="Search English songs, artists..." />
-        <button class="search-btn" id="search-btn">Search</button>
-      </div>
-      <div id="search-results" class="song-list"><div class="loader">Type a song name or artist to search Jamendo.</div></div>
-    </div>
-
-    <div id="view-library" class="view">
-      <div class="section-title" style="margin-top:4px;">
-        <span>Custom Playlists</span>
-        <button class="action-chip" onclick="createPlaylistPrompt()"><i class="fa-solid fa-plus"></i> New</button>
-      </div>
-      <div id="playlists-row" class="playlist-row"></div>
-      <div id="active-playlist-box" style="display:none; margin-top:12px;">
-        <div class="section-title"><span id="active-pl-title"></span><button class="action-chip" onclick="deleteActivePlaylist()" style="color:#FF8A80;">Delete</button></div>
-        <div id="active-pl-songs" class="song-list"></div>
-      </div>
-      <div class="section-title">Liked Songs <span class="section-meta" id="liked-count">0</span></div>
-      <div id="liked-container" class="song-list"></div>
-      <div class="section-title">Recently Played</div>
-      <div id="recent-container" class="song-list"></div>
-    </div>
-
-    <div id="view-journey" class="view">
-      <div class="section-title" style="margin-top:4px;">My Music Journey</div>
-      <div class="journey-grid">
-        <div class="stat-card"><div class="stat-val" id="stat-plays">0</div><div class="stat-lbl">Songs Played</div></div>
-        <div class="stat-card"><div class="stat-val" id="stat-mins">0</div><div class="stat-lbl">Minutes Listened</div></div>
-        <div class="stat-card"><div class="stat-val" id="stat-likes">0</div><div class="stat-lbl">Liked Songs</div></div>
-        <div class="stat-card"><div class="stat-val" id="stat-playlists">0</div><div class="stat-lbl">Custom Playlists</div></div>
-      </div>
-      <div class="section-title">Top Artists</div>
-      <div id="top-artists-list" class="song-list"><div class="loader">Play some songs to unlock your journey!</div></div>
-    </div>
-
-    <div id="view-settings" class="view">
-      <div class="section-title" style="margin-top:4px;">Settings</div>
-      <div class="settings-group">
-        <div class="setting-row">
-          <div class="setting-label"><i class="fa-solid fa-moon"></i> Sleep Timer</div>
-          <select id="sleep-timer-select" class="pill-select" onchange="setSleepTimer(this.value)">
-            <option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><i class="fa-solid fa-forward"></i> Autoplay Next Song</div>
-          <label class="toggle"><input type="checkbox" id="opt-autoplay" checked onchange="saveSettings()"><span class="slider"></span></label>
-        </div>
-      </div>
-      <div class="settings-group">
-        <div class="setting-row">
-          <div class="setting-label"><i class="fa-solid fa-compact-disc"></i> Spinning Animations</div>
-          <label class="toggle"><input type="checkbox" id="opt-anim" checked onchange="saveSettings()"><span class="slider"></span></label>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><i class="fa-solid fa-door-open"></i> Show Welcome Screen</div>
-          <label class="toggle"><input type="checkbox" id="opt-welcome" checked onchange="saveSettings()"><span class="slider"></span></label>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><i class="fa-solid fa-palette"></i> Glow Theme</div>
-          <select id="opt-theme" class="pill-select" onchange="saveSettings()">
-            <option value="coral">Warm Coral</option><option value="purple">Velvet Purple</option>
-          </select>
-        </div>
-      </div>
-      <div class="settings-group">
-        <div class="setting-row">
-          <div class="setting-label"><i class="fa-solid fa-rotate"></i> Refresh 500 Songs</div>
-          <button class="action-chip" onclick="refreshCatalog()">Refresh</button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><i class="fa-solid fa-clock-rotate-left"></i> Clear Recently Played</div>
-          <button class="action-chip" onclick="clearRecent()">Clear</button>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label"><i class="fa-solid fa-heart-crack"></i> Clear Liked Songs</div>
-          <button class="action-chip" onclick="clearLiked()">Reset</button>
-        </div>
-      </div>
-      <button class="dev-about-btn" onclick="openDevModal()">
-        <span><i class="fa-solid fa-code" style="margin-right:8px; color:var(--accent-2);"></i> Developer About</span>
-        <i class="fa-solid fa-chevron-right" style="font-size:13px;"></i>
-      </button>
-    </div>
-  </div>
-
-  <!-- MINI PLAYER -->
-  <div id="mini-player" onclick="openFullPlayer()">
-    <img id="mini-art" src="" alt="art">
-    <div class="mini-info"><div class="title" id="mini-title"></div><div class="artist" id="mini-artist"></div></div>
-    <button class="icon-btn" onclick="event.stopPropagation(); togglePlay()" style="color:#fff;"><i class="fa-solid fa-play" id="mini-play-icon"></i></button>
-    <button class="icon-btn" onclick="event.stopPropagation(); playNext()" style="color:#fff;"><i class="fa-solid fa-forward-step"></i></button>
-  </div>
-
-  <!-- NAV -->
-  <nav>
-    <button class="nav-btn active" onclick="switchView('home', this)"><i class="fa-solid fa-house"></i><span>Home</span></button>
-    <button class="nav-btn" onclick="switchView('search', this)"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span></button>
-    <button class="nav-btn" onclick="switchView('library', this)"><i class="fa-solid fa-heart"></i><span>Library</span></button>
-    <button class="nav-btn" onclick="switchView('journey', this)"><i class="fa-solid fa-chart-line"></i><span>Journey</span></button>
-    <button class="nav-btn" onclick="switchView('settings', this)"><i class="fa-solid fa-gear"></i><span>Settings</span></button>
-  </nav>
-
-  <!-- FULL PLAYER -->
-  <div id="full-player">
-    <div id="fp-bg"></div>
-    <div class="fp-header">
-      <button class="glass-circle-btn" onclick="closeFullPlayer()"><i class="fa-solid fa-chevron-down"></i></button>
-      <span class="fp-label">Playing</span>
-      <button class="glass-circle-btn" onclick="toggleLikeCurrent()" id="fp-like-btn"><i class="fa-regular fa-heart"></i></button>
-    </div>
-    <div class="fp-disc-wrap">
-      <svg class="fp-ring-svg" id="fp-ring" viewBox="0 0 260 260">
-        <circle cx="130" cy="130" r="122" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
-        <circle cx="130" cy="130" r="110" fill="none" stroke="url(#gradRing)" stroke-width="3" stroke-dasharray="180 520" stroke-linecap="round"/>
-        <defs><linearGradient id="gradRing" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF5A4E"/><stop offset="100%" stop-color="#FF8A65"/></linearGradient></defs>
-      </svg>
-      <img id="fp-art" src="" alt="Album Art">
-    </div>
-    <div class="fp-actions-row">
-      <button class="fp-action-pill" onclick="openLyricsModal()"><i class="fa-solid fa-align-left"></i> Lyrics</button>
-      <button class="fp-action-pill" onclick="openAddToPlaylistModal()"><i class="fa-solid fa-list-ul"></i> Playlist</button>
-      <button class="fp-action-pill" onclick="downloadCurrentSong()"><i class="fa-solid fa-download"></i> Download</button>
-    </div>
-    <div class="fp-glass-card">
-      <div class="fp-meta">
-        <div style="overflow:hidden;"><div id="fp-title">Select a song</div><div id="fp-artist">Velora</div></div>
-        <button class="icon-btn" id="shuffle-btn" onclick="toggleShuffle()"><i class="fa-solid fa-shuffle"></i></button>
-      </div>
-      <div class="waveform-wrap" id="waveform-wrap"><input type="range" id="seek-bar" min="0" max="100" value="0"></div>
-      <div class="time-row"><span id="current-time">0:00</span><span id="duration-time">0:00</span></div>
-      <div class="fp-controls">
-        <button class="ctrl-btn" onclick="playPrev()"><i class="fa-solid fa-backward-step"></i></button>
-        <button class="ctrl-btn" onclick="skipSeconds(-10)"><i class="fa-solid fa-rotate-left"></i></button>
-        <button class="play-circle" onclick="togglePlay()"><i class="fa-solid fa-play" id="fp-play-icon"></i></button>
-        <button class="ctrl-btn" onclick="skipSeconds(10)"><i class="fa-solid fa-rotate-right"></i></button>
-        <button class="ctrl-btn" onclick="playNext()"><i class="fa-solid fa-forward-step"></i></button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PROFILE MODAL -->
-  <div id="profile-modal" class="modal-backdrop" onclick="if(event.target===this) closeProfileModal()">
+  <!-- Equalizer Modal -->
+  <div id="eqModal" class="modal-bg">
     <div class="modal-sheet">
-      <div class="modal-title">Your Profile</div>
-      <div class="profile-pic-editor" id="prof-pic-preview" onclick="document.getElementById('prof-pic-input').click()"><i class="fa-solid fa-camera"></i></div>
-      <input type="file" id="prof-pic-input" accept="image/*" style="display:none;" onchange="handleProfilePicUpload(event)">
-      <div class="form-field"><label>Name</label><input type="text" id="prof-name" placeholder="Enter your name"></div>
-      <div class="form-field"><label>Username</label><input type="text" id="prof-username" placeholder="@username"></div>
-      <div class="form-field"><label>Country</label><input type="text" id="prof-country" placeholder="e.g. Sri Lanka"></div>
-      <div class="form-field"><label>Bio</label><textarea id="prof-bio" rows="2" placeholder="Write something about yourself..."></textarea></div>
-      <div class="form-field"><label>Phone Number (Optional)</label><input type="tel" id="prof-phone" placeholder="Optional"></div>
-      <button class="close-modal-btn" onclick="saveProfile()">Save Profile</button>
-      <button class="secondary-btn" onclick="closeProfileModal()">Cancel</button>
-    </div>
-  </div>
-
-  <!-- LYRICS MODAL -->
-  <div id="lyrics-modal" class="modal-backdrop" onclick="if(event.target===this) document.getElementById('lyrics-modal').classList.remove('open')">
-    <div class="modal-sheet">
-      <div class="modal-title" id="lyrics-title">Lyrics</div>
-      <div class="lyrics-box" id="lyrics-body">Loading lyrics...</div>
-      <button class="close-modal-btn" onclick="document.getElementById('lyrics-modal').classList.remove('open')">Close</button>
-    </div>
-  </div>
-
-  <!-- PLAYLIST MODAL -->
-  <div id="pl-modal" class="modal-backdrop" onclick="if(event.target===this) document.getElementById('pl-modal').classList.remove('open')">
-    <div class="modal-sheet">
-      <div class="modal-title">Add to Playlist</div>
-      <div id="pl-modal-list" class="song-list" style="margin-bottom:10px;"></div>
-      <button class="secondary-btn" onclick="createPlaylistPrompt(true)"><i class="fa-solid fa-plus"></i> Create New Playlist</button>
-      <button class="close-modal-btn" onclick="document.getElementById('pl-modal').classList.remove('open')">Done</button>
-    </div>
-  </div>
-
-  <!-- DEV ABOUT MODAL -->
-  <div id="dev-modal" class="modal-backdrop" onclick="if(event.target===this) document.getElementById('dev-modal').classList.remove('open')">
-    <div class="modal-sheet" style="text-align:center;">
-      <div class="dev-avatar-wrap">
-        <img src="developer.jpg" alt="Sadeepa Ronesh" onerror="this.src='https://ui-avatars.com/api/?name=Sadeepa+Ronesh&background=FF5A4E&color=fff&size=200'">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; color:#ff7a59; font-size:18px;">🎛️ Equalizer & Bass Boost</h3>
+        <button id="eqClose" style="background:none; border:none; color:#a89b96; font-size:20px; cursor:pointer;">✕</button>
       </div>
-      <div style="font-size:20px; font-weight:800;">Sadeepa Ronesh</div>
-      <div style="font-size:12px; color:var(--muted); margin:3px 0 12px;">Developer of Velora</div>
-      <div class="dev-links">
-        <a class="dev-link-btn" href="https://www.instagram.com/itz.ronesh?jplx=MWloZjV0amNxaWxnbA==" target="_blank" rel="noopener"><span><i class="fa-brands fa-instagram lead"></i>Instagram</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:12px; color:var(--muted);"></i></a>
-        <a class="dev-link-btn" href="https://www.facebook.com/share/1G7WEfn9JA/" target="_blank" rel="noopener"><span><i class="fa-brands fa-facebook lead"></i>Facebook</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:12px; color:var(--muted);"></i></a>
-        <a class="dev-link-btn" href="https://wa.me/94721164612?s=t" target="_blank" rel="noopener"><span><i class="fa-brands fa-whatsapp lead"></i>WhatsApp</span><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:12px; color:var(--muted);"></i></a>
+      <div class="eq-presets">
+        <button class="eq-preset active" data-preset="normal">Normal</button>
+        <button class="eq-preset" data-preset="bass">Bass Boost</button>
+        <button class="eq-preset" data-preset="rap">Rap</button>
+        <button class="eq-preset" data-preset="pop">Pop</button>
       </div>
-      <div style="background:rgba(255,255,255,0.04); border-radius:14px; padding:10px; font-size:12px; color:var(--muted); margin-bottom:10px;">
-        <strong>Velora About</strong><br>App Version: <span id="dev-app-version">v2.1</span>
+      <div class="slider-row">
+        <span style="width:62px;">Bass</span>
+        <input id="bassSlider" type="range" min="-6" max="12" value="0" />
+        <span id="bassVal" style="width:42px; text-align:right;">0dB</span>
       </div>
-      <button class="close-modal-btn" onclick="document.getElementById('dev-modal').classList.remove('open')">Close</button>
+      <div class="slider-row">
+        <span style="width:62px;">Mid</span>
+        <input id="midSlider" type="range" min="-6" max="6" value="0" />
+        <span id="midVal" style="width:42px; text-align:right;">0dB</span>
+      </div>
+      <div class="slider-row">
+        <span style="width:62px;">Treble</span>
+        <input id="trebleSlider" type="range" min="-6" max="10" value="0" />
+        <span id="trebleVal" style="width:42px; text-align:right;">0dB</span>
+      </div>
     </div>
   </div>
 
-  <audio id="audio"></audio>
+  <!-- In-App Update Popup -->
+  <div id="updateModal" class="modal-bg" style="align-items:center; padding:20px;">
+    <div class="update-card">
+      <div style="font-size:34px; margin-bottom:6px;">✨</div>
+      <h3 id="updTitle" style="margin:0 0 6px; color:#ff7a59;">New Update Available!</h3>
+      <p id="updVer" style="margin:0 0 10px; font-size:13px; color:#ffb5a1; font-weight:700;"></p>
+      <p id="updNotes" style="margin:0 0 18px; font-size:14px; color:#d6ccc8; line-height:1.5;"></p>
+      <button id="updBtn" class="btn" style="width:100%; margin-bottom:8px;">Update Now</button>
+      <button id="updLater" style="width:100%; padding:10px; background:none; border:none; color:#a89b96; cursor:pointer;">Later</button>
+    </div>
+  </div>
+
+  <audio id="audio" crossorigin="anonymous" preload="none"></audio>
 
   <script>
-    const APP_VERSION = "v2.1";
-    const CLIENT_ID = "dd214aef";
-    const JAMENDO = "https://api.jamendo.com/v3.0/tracks/";
-    const audio = document.getElementById('audio');
-    const $ = id => document.getElementById(id);
-
-    let musicSongs = [], trackSongs = [], allSongs = [];
-    let currentTab = 'all', visibleCount = 30, activePlIndex = -1;
-    let queue = [], currentIndex = -1, currentSong = null;
-    let isShuffle = false, sleepTimerId = null, tempProfilePic = '';
-
-    let likedSongs = [], recentSongs = [], playlists = [], journey = {plays:0, seconds:0, artists:{}}, profile = {name:"", username:"", country:"", bio:"", phone:"", photo:""};
-    let settings = {autoplay:true, anim:true, welcome:true, theme:"coral"};
-
-    try {
-      likedSongs = JSON.parse(localStorage.getItem('velora_likes') || '[]');
-      recentSongs = JSON.parse(localStorage.getItem('velora_recent') || '[]');
-      playlists = JSON.parse(localStorage.getItem('velora_playlists') || '[]');
-      journey = JSON.parse(localStorage.getItem('velora_journey') || '{"plays":0,"seconds":0,"artists":{}}');
-      profile = JSON.parse(localStorage.getItem('velora_profile') || '{"name":"","username":"","country":"","bio":"","phone":"","photo":""}');
-      const savedSet = JSON.parse(localStorage.getItem('velora_settings') || 'null');
-      if (savedSet) settings = savedSet;
-    } catch (e) {}
-
-    function enterHome() {
-      const ws = $('welcome-screen');
-      ws.classList.add('hidden');
-      setTimeout(() => { ws.style.display = 'none'; }, 380);
-    }
-    function openWelcome() {
-      const ws = $('welcome-screen');
-      ws.style.display = 'flex';
-      setTimeout(() => { ws.classList.remove('hidden'); }, 10);
-    }
-    const openFullPlayer = () => $('full-player').classList.add('open');
-    const closeFullPlayer = () => $('full-player').classList.remove('open');
-    const openDevModal = () => $('dev-modal').classList.add('open');
-
-    function applyProfileUI() {
-      $('header-user-name').textContent = (profile.name && profile.name.trim()) ? profile.name.trim() : 'No Name';
-      $('header-avatar').innerHTML = profile.photo ? '<img src="' + profile.photo + '" alt="profile">' : '<i class="fa-solid fa-user"></i>';
-    }
-    function openProfileModal() {
-      tempProfilePic = profile.photo || '';
-      $('prof-pic-preview').innerHTML = tempProfilePic ? '<img src="' + tempProfilePic + '">' : '<i class="fa-solid fa-camera"></i>';
-      $('prof-name').value = profile.name || '';
-      $('prof-username').value = profile.username || '';
-      $('prof-country').value = profile.country || '';
-      $('prof-bio').value = profile.bio || '';
-      $('prof-phone').value = profile.phone || '';
-      $('profile-modal').classList.add('open');
-    }
-    const closeProfileModal = () => $('profile-modal').classList.remove('open');
-    function handleProfilePicUpload(e) {
-      const file = e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => { tempProfilePic = reader.result; $('prof-pic-preview').innerHTML = '<img src="' + tempProfilePic + '">'; };
-      reader.readAsDataURL(file);
-    }
-    function saveProfile() {
-      profile = { name: $('prof-name').value.trim(), username: $('prof-username').value.trim(), country: $('prof-country').value.trim(), bio: $('prof-bio').value.trim(), phone: $('prof-phone').value.trim(), photo: tempProfilePic };
-      try { localStorage.setItem('velora_profile', JSON.stringify(profile)); } catch (e) {}
-      applyProfileUI(); closeProfileModal();
-    }
-
-    function applySettingsUI() {
-      $('opt-autoplay').checked = settings.autoplay;
-      $('opt-anim').checked = settings.anim;
-      $('opt-welcome').checked = settings.welcome;
-      $('opt-theme').value = settings.theme || 'coral';
-      document.body.classList.toggle('no-anim', !settings.anim);
-      document.body.classList.toggle('theme-purple', settings.theme === 'purple');
-    }
-    function saveSettings() {
-      settings = { autoplay: $('opt-autoplay').checked, anim: $('opt-anim').checked, welcome: $('opt-welcome').checked, theme: $('opt-theme').value };
-      try { localStorage.setItem('velora_settings', JSON.stringify(settings)); } catch (e) {}
-      applySettingsUI();
-    }
-    function setSleepTimer(mins) {
-      if (sleepTimerId) clearTimeout(sleepTimerId);
-      const m = parseInt(mins, 10);
-      if (m > 0) sleepTimerId = setTimeout(() => { audio.pause(); updatePlayIcons(false); $('sleep-timer-select').value = "0"; }, m * 60 * 1000);
-    }
-    function clearRecent() { recentSongs = []; localStorage.removeItem('velora_recent'); renderLibrary(); }
-    function clearLiked() { likedSongs = []; localStorage.removeItem('velora_likes'); renderLibrary(); updateLikeUI(); }
-    function refreshCatalog() { musicSongs = []; trackSongs = []; allSongs = []; load500Catalog(); }
-
-    function switchView(v, btn) {
-      document.querySelectorAll('.view, .nav-btn').forEach(el => el.classList.remove('active'));
-      $('view-' + v).classList.add('active'); btn.classList.add('active');
-      if (v === 'library') renderLibrary();
-      if (v === 'journey') renderJourney();
-    }
-    function switchHomeTab(tab, btn) {
-      currentTab = tab; visibleCount = 30;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      $('list-label').textContent = tab === 'all' ? 'All Songs' : tab === 'music' ? 'English Music' : 'Music Tracks';
-      renderHome();
-    }
-
-    const mapJamendo = t => ({
-      id: t.id, title: t.name || 'Untitled', artist: t.artist_name || 'Unknown',
-      image: t.album_image || t.image || 'https://ui-avatars.com/api/?name=V&background=1C0D0D&color=FF5A4E',
-      url: t.audio || ''
-    });
-    async function fetchJamendoPage(params, offset, limit) {
-      try {
-        const res = await fetch(JAMENDO + '?client_id=' + CLIENT_ID + '&format=json&limit=' + (limit || 100) + '&offset=' + offset + '&' + params);
-        const data = await res.json();
-        return (data && data.results ? data.results : []).map(mapJamendo).filter(s => s.url);
-      } catch (e) { return []; }
-    }
-    async function load500Catalog() {
-      $('catalog-count').textContent = 'Loading...';
-      const [m1, t1] = await Promise.all([
-        fetchJamendoPage('order=popularity_month&vocalinstrumental=vocal&lang=en', 0, 100),
-        fetchJamendoPage('order=popularity_month&vocalinstrumental=instrumental', 0, 100)
-      ]);
-      musicSongs = m1; trackSongs = t1; allSongs = mergeAlternate(musicSongs, trackSongs);
-      renderWheel(allSongs.slice(0, 8));
-      renderHome();
-      const [m2, m3, t2, t3] = await Promise.all([
-        fetchJamendoPage('order=popularity_month&vocalinstrumental=vocal&lang=en', 100, 100),
-        fetchJamendoPage('order=popularity_month&vocalinstrumental=vocal&lang=en', 200, 50),
-        fetchJamendoPage('order=popularity_month&vocalinstrumental=instrumental', 100, 100),
-        fetchJamendoPage('order=popularity_month&vocalinstrumental=instrumental', 200, 50)
-      ]);
-      musicSongs = m1.concat(m2, m3); trackSongs = t1.concat(t2, t3);
-      allSongs = mergeAlternate(musicSongs, trackSongs);
-      $('catalog-count').textContent = allSongs.length + ' songs';
-      updateShownCount();
-    }
-    function mergeAlternate(a, b) {
-      const out = [], max = Math.max(a.length, b.length);
-      for (let i = 0; i < max; i++) { if (a[i]) out.push(a[i]); if (b[i]) out.push(b[i]); }
-      return out;
-    }
-    function getActiveHomeList() { return currentTab === 'music' ? musicSongs : currentTab === 'tracks' ? trackSongs : allSongs; }
-    function renderHome() {
-      const list = getActiveHomeList();
-      $('catalog-count').textContent = allSongs.length + ' songs';
-      if (list.length) {
-        const f = list[0];
-        $('featured-slot').innerHTML = '<div class="featured-card" onclick="playFromList(getActiveHomeList(), 0)"><img src="' + f.image + '" loading="lazy"><div class="featured-play"><i class="fa-solid fa-play"></i></div><div class="featured-overlay"><div class="featured-title">' + f.title + '</div><div class="featured-artist">' + f.artist + '</div></div></div>';
-      }
-      if (!list.length) { $('home-song-list').innerHTML = '<div class="loader">Could not load songs. Check internet!</div>'; return; }
-      renderSongList($('home-song-list'), list.slice(0, visibleCount), list);
-      updateShownCount();
-    }
-    function loadMoreHome() { visibleCount += 40; renderHome(); }
-    function updateShownCount() {
-      const total = getActiveHomeList().length, shown = Math.min(visibleCount, total);
-      $('shown-count').textContent = shown + ' / ' + total;
-      $('load-more-btn').style.display = shown < total ? 'block' : 'none';
-    }
-
-    let wheelAngle = 0, wheelVelocity = 0.08, isDragging = false, lastDragAngle = 0, dragMoved = false;
-    function renderWheel(songs) {
-      const wheel = $('song-wheel'); wheel.innerHTML = '';
-      if (!songs || !songs.length) {
-        for (let i = 0; i < 6; i++) {
-          const deg = (360 / 6) * i, rad = (deg * Math.PI) / 180;
-          const item = document.createElement('div'); item.className = 'wheel-item';
-          item.style.transform = 'translate(' + (Math.cos(rad)*152) + 'px,' + (Math.sin(rad)*152) + 'px) rotate(' + (-deg) + 'deg)';
-          item.innerHTML = '<img src="https://ui-avatars.com/api/?name=V' + (i+1) + '&background=2B1212&color=FF5A4E&size=120">';
-          wheel.appendChild(item);
-        }
-        return;
-      }
-      songs.forEach((s, i) => {
-        const deg = (360 / songs.length) * i, rad = (deg * Math.PI) / 180;
-        const item = document.createElement('div'); item.className = 'wheel-item';
-        item.style.transform = 'translate(' + (Math.cos(rad)*152) + 'px,' + (Math.sin(rad)*152) + 'px) rotate(' + (-deg) + 'deg)';
-        item.innerHTML = '<img src="' + s.image + '" alt="' + s.title + '">';
-        item.onclick = e => { if (!dragMoved) { e.stopPropagation(); playFromList(allSongs, i); } };
-        wheel.appendChild(item);
-      });
-    }
-    function initWheelInteraction() {
-      const vp = $('wheel-viewport'), wheel = $('song-wheel');
-      const getAng = e => { const r = vp.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; return Math.atan2(p.clientY - (r.top + r.height/2), p.clientX - (r.left + r.width/2)) * 180 / Math.PI; };
-      const start = e => { isDragging = true; dragMoved = false; lastDragAngle = getAng(e); };
-      const move = e => { if (!isDragging) return; let d = getAng(e) - lastDragAngle; if (d > 180) d -= 360; if (d < -180) d += 360; if (Math.abs(d) > 1.2) dragMoved = true; wheelAngle += d; wheelVelocity = d * 0.45; lastDragAngle = getAng(e); };
-      vp.addEventListener('touchstart', start, { passive: true }); vp.addEventListener('touchmove', move, { passive: true });
-      vp.addEventListener('touchend', () => { isDragging = false; }); vp.addEventListener('mousedown', start);
-      window.addEventListener('mousemove', move); window.addEventListener('mouseup', () => { isDragging = false; });
-      (function loop() {
-        if (settings.anim && $('welcome-screen').style.display !== 'none') {
-          if (!isDragging) { wheelAngle += wheelVelocity; wheelVelocity = wheelVelocity * 0.96 + 0.08 * 0.04; }
-          wheel.style.transform = 'rotate(' + wheelAngle + 'deg)';
-        }
-        requestAnimationFrame(loop);
-      })();
-    }
-
-    $('search-btn').onclick = handleSearch;
-    $('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleSearch(); });
-    async function handleSearch() {
-      const q = $('search-input').value.trim(); if (!q) return;
-      $('search-results').innerHTML = '<div class="loader"><i class="fa-solid fa-spinner fa-spin"></i> Searching...</div>';
-      const songs = await fetchJamendoPage('search=' + encodeURIComponent(q), 0, 60);
-      if (!songs.length) { $('search-results').innerHTML = '<div class="loader">No results found.</div>'; return; }
-      renderSongList($('search-results'), songs, songs);
-    }
-
-    function createPlaylistPrompt(fromModal) {
-      const name = prompt('Enter playlist name:');
-      if (!name || !name.trim()) return;
-      playlists.push({ name: name.trim(), songs: [] });
-      localStorage.setItem('velora_playlists', JSON.stringify(playlists));
-      renderLibrary(); if (fromModal) openAddToPlaylistModal();
-    }
-    function openAddToPlaylistModal() {
-      if (!currentSong) return;
-      const box = $('pl-modal-list'); box.innerHTML = '';
-      if (!playlists.length) box.innerHTML = '<div class="loader">No playlists yet. Create one below!</div>';
-      playlists.forEach(pl => {
-        const has = pl.songs.some(s => s.id === currentSong.id);
-        const div = document.createElement('div'); div.className = 'song-item';
-        div.innerHTML = '<div class="song-info"><div class="title">' + pl.name + '</div><div class="artist">' + pl.songs.length + ' songs</div></div><span style="font-size:12px; color:' + (has ? 'var(--accent)' : 'var(--muted)') + '; font-weight:600;">' + (has ? 'Added' : '+ Add') + '</span>';
-        div.onclick = () => {
-          if (!has) pl.songs.push(currentSong);
-          else pl.songs = pl.songs.filter(s => s.id !== currentSong.id);
-          localStorage.setItem('velora_playlists', JSON.stringify(playlists));
-          openAddToPlaylistModal(); renderLibrary();
-        };
-        box.appendChild(div);
-      });
-      $('pl-modal').classList.add('open');
-    }
-    function openPlaylist(i) {
-      activePlIndex = i; const pl = playlists[i];
-      $('active-playlist-box').style.display = 'block'; $('active-pl-title').textContent = pl.name;
-      if (pl.songs.length) renderSongList($('active-pl-songs'), pl.songs, pl.songs);
-      else $('active-pl-songs').innerHTML = '<div class="loader">No songs in this playlist yet.</div>';
-    }
-    function deleteActivePlaylist() {
-      if (activePlIndex < 0) return;
-      playlists.splice(activePlIndex, 1); activePlIndex = -1;
-      $('active-playlist-box').style.display = 'none';
-      localStorage.setItem('velora_playlists', JSON.stringify(playlists)); renderLibrary();
-    }
-
-    async function openLyricsModal() {
-      if (!currentSong) return;
-      $('lyrics-title').textContent = currentSong.title; $('lyrics-body').textContent = 'Fetching lyrics...';
-      $('lyrics-modal').classList.add('open');
-      try {
-        const res = await fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent(currentSong.artist) + '/' + encodeURIComponent(currentSong.title));
-        const data = await res.json();
-        $('lyrics-body').textContent = data.lyrics ? data.lyrics : 'Lyrics not found for this song.';
-      } catch (e) { $('lyrics-body').textContent = 'Lyrics not available right now.'; }
-    }
-    function downloadCurrentSong() {
-      if (!currentSong || !currentSong.url) return;
-      const a = document.createElement('a'); a.href = currentSong.url; a.download = currentSong.title + '.mp3'; a.target = '_blank';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    }
-
-    function renderJourney() {
-      $('stat-plays').textContent = journey.plays || 0;
-      $('stat-mins').textContent = Math.floor((journey.seconds || 0) / 60);
-      $('stat-likes').textContent = likedSongs.length;
-      $('stat-playlists').textContent = playlists.length;
-      const entries = Object.entries(journey.artists || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
-      const box = $('top-artists-list');
-      if (!entries.length) { box.innerHTML = '<div class="loader">Play some songs to unlock your journey!</div>'; return; }
-      box.innerHTML = '';
-      entries.forEach((pair, idx) => {
-        box.innerHTML += '<div class="song-item"><div class="round-play-btn" style="font-weight:700;">#' + (idx+1) + '</div><div class="song-info"><div class="title">' + pair[0] + '</div><div class="artist">' + pair[1] + ' plays</div></div></div>';
-      });
-    }
-
-    function renderSongList(box, slice, fullQueue) {
-      box.innerHTML = '';
-      slice.forEach((s, i) => {
-        const item = document.createElement('div'); item.className = 'song-item';
-        item.innerHTML = '<img src="' + s.image + '" loading="lazy"><div class="song-info"><div class="title">' + s.title + '</div><div class="artist">' + s.artist + '</div></div><div class="round-play-btn"><i class="fa-solid fa-play"></i></div>';
-        item.onclick = () => playFromList(fullQueue, i); box.appendChild(item);
-      });
-    }
-    function renderLibrary() {
-      const pr = $('playlists-row'); pr.innerHTML = '';
-      if (!playlists.length) pr.innerHTML = '<div style="font-size:12px; color:var(--muted);">No custom playlists yet. Tap + New!</div>';
-      playlists.forEach((pl, i) => {
-        const c = document.createElement('div'); c.className = 'pl-card';
-        c.innerHTML = '<div class="pl-card-icon"><i class="fa-solid fa-music"></i></div><div class="pl-card-name">' + pl.name + '</div><div class="pl-card-count">' + pl.songs.length + ' songs</div>';
-        c.onclick = () => openPlaylist(i); pr.appendChild(c);
-      });
-      $('liked-count').textContent = likedSongs.length;
-      if (likedSongs.length) renderSongList($('liked-container'), likedSongs, likedSongs);
-      else $('liked-container').innerHTML = '<div class="loader">No liked songs yet. Tap ❤️ on the player!</div>';
-      if (recentSongs.length) renderSongList($('recent-container'), recentSongs, recentSongs);
-      else $('recent-container').innerHTML = '<div class="loader">Play a song to see it here.</div>';
-    }
-
-    function buildWaveform() {
-      const wrap = $('waveform-wrap');
-      [28,48,35,68,86,42,60,95,52,74,38,80,64,92,44,70,56,88,36,62,78,46,84,54,66,32].forEach(h => {
-        const b = document.createElement('div'); b.className = 'wave-bar'; b.style.height = h + '%'; wrap.insertBefore(b, $('seek-bar'));
-      });
-    }
-    function playFromList(list, i) { queue = list; currentIndex = i; playSong(queue[i]); }
-    function playSong(s) {
-      currentSong = s; audio.src = s.url; audio.play().catch(() => {});
-      $('mini-player').classList.add('visible');
-      $('mini-art').src = s.image; $('fp-art').src = s.image;
-      $('fp-bg').style.backgroundImage = 'url(' + s.image + ')';
-      $('mini-title').textContent = s.title; $('fp-title').textContent = s.title;
-      $('mini-artist').textContent = s.artist; $('fp-artist').textContent = s.artist;
-      updateLikeUI(); updatePlayIcons(true);
-      recentSongs = [s].concat(recentSongs.filter(x => x.id !== s.id)).slice(0, 20);
-      try { localStorage.setItem('velora_recent', JSON.stringify(recentSongs)); } catch (e) {}
-      journey.plays = (journey.plays || 0) + 1;
-      journey.artists[s.artist] = (journey.artists[s.artist] || 0) + 1;
-      try { localStorage.setItem('velora_journey', JSON.stringify(journey)); } catch (e) {}
-    }
-    setInterval(() => {
-      if (!audio.paused && currentSong) {
-        journey.seconds = (journey.seconds || 0) + 5;
-        try { localStorage.setItem('velora_journey', JSON.stringify(journey)); } catch (e) {}
-      }
-    }, 5000);
-    function togglePlay() { if (!audio.src) return; audio.paused ? (audio.play(), updatePlayIcons(true)) : (audio.pause(), updatePlayIcons(false)); }
-    function updatePlayIcons(p) {
-      $('mini-play-icon').className = p ? 'fa-solid fa-pause' : 'fa-solid fa-play';
-      $('fp-play-icon').className = p ? 'fa-solid fa-pause' : 'fa-solid fa-play';
-      $('fp-art').classList.toggle('spinning', p); $('fp-ring').classList.toggle('spinning', p); $('mini-art').classList.toggle('spinning', p);
-    }
-    function playNext() { if (!queue.length) return; currentIndex = isShuffle ? Math.floor(Math.random() * queue.length) : (currentIndex + 1) % queue.length; playSong(queue[currentIndex]); }
-    function playPrev() { if (!queue.length) return; currentIndex = (currentIndex - 1 + queue.length) % queue.length; playSong(queue[currentIndex]); }
-    function skipSeconds(sec) { if (audio.duration) audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec)); }
-    function toggleShuffle() { isShuffle = !isShuffle; $('shuffle-btn').style.color = isShuffle ? 'var(--accent)' : 'var(--muted)'; }
-    audio.addEventListener('ended', () => settings.autoplay ? playNext() : updatePlayIcons(false));
-
-    const fmt = s => Math.floor(s/60) + ':' + Math.floor(s%60).toString().padStart(2,'0');
-    const seekBar = $('seek-bar');
-    audio.addEventListener('timeupdate', () => {
-      if (!audio.duration) return;
-      const pct = (audio.currentTime / audio.duration) * 100;
-      seekBar.value = pct; $('current-time').textContent = fmt(audio.currentTime); $('duration-time').textContent = fmt(audio.duration);
-      const bars = document.querySelectorAll('.wave-bar'), active = Math.floor((pct / 100) * bars.length);
-      bars.forEach((b, i) => b.classList.toggle('active', i < active));
-    });
-    seekBar.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seekBar.value / 100) * audio.duration; });
-
-    function toggleLikeCurrent() {
-      if (!currentSong) return;
-      const exists = likedSongs.some(l => l.id === currentSong.id);
-      likedSongs = exists ? likedSongs.filter(l => l.id !== currentSong.id) : [currentSong].concat(likedSongs);
-      try { localStorage.setItem('velora_likes', JSON.stringify(likedSongs)); } catch (e) {}
-      updateLikeUI(); renderLibrary();
-    }
-    function updateLikeUI() {
-      if (!currentSong) return;
-      const liked = likedSongs.some(l => l.id === currentSong.id);
-      $('fp-like-btn').innerHTML = '<i class="' + (liked ? 'fa-solid' : 'fa-regular') + ' fa-heart"></i>';
-      $('fp-like-btn').style.color = liked ? 'var(--accent)' : '#fff';
-    }
-
-    // Boot App
-    (function init() {
-      const hr = new Date().getHours();
-      $('greeting-text').textContent = hr < 12 ? "Good Morning" : hr < 18 ? "Good Afternoon" : "Good Evening";
-      $('dev-app-version').textContent = APP_VERSION;
-      applyProfileUI();
-      applySettingsUI();
-      buildWaveform();
-      renderWheel([]);
-      if (!settings.welcome) enterHome();
-      renderLibrary();
-      renderJourney();
-      initWheelInteraction();
-      load500Catalog();
-    })();
-  </script>
-  <!-- Velora In-App Update Popup -->
-<div id="velora-update-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:99999; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(6px);">
-  <div style="background:#1c1614; border:1px solid rgba(255,122,89,0.4); border-radius:20px; padding:24px; max-width:340px; width:100%; text-align:center; color:#fff; box-shadow:0 20px 50px rgba(0,0,0,0.5); font-family:system-ui,-apple-system,sans-serif;">
-    <div style="font-size:36px; margin-bottom:8px;">✨</div>
-    <h3 id="velora-update-title" style="margin:0 0 8px; color:#FF7A59; font-size:20px;">New Update Available!</h3>
-    <p id="velora-update-version" style="margin:0 0 12px; font-size:13px; color:#ffb5a1; font-weight:600;"></p>
-    <p id="velora-update-notes" style="margin:0 0 20px; font-size:14px; color:#d6ccc8; line-height:1.5;"></p>
-    <button id="velora-update-btn" style="width:100%; padding:12px; border:none; border-radius:12px; background:linear-gradient(135deg,#FF7A59,#ff5533); color:#fff; font-size:15px; font-weight:700; cursor:pointer; margin-bottom:10px;">
-      Update Now
-    </button>
-    <button id="velora-update-later" style="width:100%; padding:10px; border:none; border-radius:12px; background:transparent; color:#a89b96; font-size:13px; cursor:pointer;">
-      Later
-    </button>
-  </div>
-</div>
-
-<script>
-  (function() {
-    const CURRENT_VERSION = "2.1.0"; // අලුත් update එකක් දාද්දී මේක වෙනස් කරන්න
-    const VERSION_URL = "https://velora-music-two.vercel.app/version.json?t=" + Date.now();
-
-    async function checkVeloraUpdate() {
-      try {
-        const res = await fetch(VERSION_URL, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-
-        const lastApplied = localStorage.getItem("velora_version") || CURRENT_VERSION;
-        if (data.version && data.version !== lastApplied) {
-          document.getElementById("velora-update-title").textContent = data.title || "New Update Available!";
-          document.getElementById("velora-update-version").textContent = "Version " + data.version;
-          document.getElementById("velora-update-notes").textContent = data.notes || "Improvements and new features are ready.";
-          const modal = document.getElementById("velora-update-modal");
-          modal.style.display = "flex";
-
-          document.getElementById("velora-update-btn").onclick = async function() {
-            this.textContent = "Updating...";
-            this.disabled = true;
-            localStorage.setItem("velora_version", data.version);
-
-            // Cache clear කරලා අලුත්ම update එක load කරනවා
-            if ("caches" in window) {
-              const keys = await caches.keys();
-              await Promise.all(keys.map(k => caches.delete(k)));
-            }
-            window.location.href = window.location.pathname + "?v=" + encodeURIComponent(data.version);
-          };
-
-          document.getElementById("velora-update-later").onclick = function() {
-            modal.style.display = "none";
-          };
-        }
-      } catch (e) {
-        console.log("Update check skipped:", e);
-      }
-    }
-
-    window.addEventListener("load", () => setTimeout(checkVeloraUpdate, 2000));
-  })();
-</script>
-<!-- === VELORA v2.2.0 UPGRADE PACK === -->
-<style>
-  /* 1. Smooth, Zero-Lag Scrolling & GPU Acceleration */
-  html, body, .songs-list, .track-list, main {
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-  }
-  .song-card, .track-item, [class*="song"], [class*="track"] {
-    content-visibility: auto;
-    contain-intrinsic-size: 72px;
-    will-change: transform;
-    transform: translateZ(0);
-  }
-
-  /* 2. Ultra-Smooth Welcome Wheel (Zero Lag / Silky Touch) */
-  [class*="wheel"], #welcome-wheel, #wheel-container, .wheel {
-    will-change: transform;
-    transform: translateZ(0);
-    backface-visibility: hidden;
-    touch-action: pan-y;
-    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  /* 3. Mini Floating Audio Visualizer + EQ Button */
-  #velora-mini-viz-bar {
-    position: fixed;
-    right: 14px;
-    bottom: 88px;
-    z-index: 9998;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(28, 22, 20, 0.92);
-    border: 1px solid rgba(255, 122, 89, 0.45);
-    border-radius: 999px;
-    padding: 6px 12px;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-    cursor: pointer;
-    user-select: none;
-  }
-  .velora-viz-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: 3px;
-    height: 18px;
-  }
-  .velora-viz-bars span {
-    width: 3px;
-    height: 6px;
-    border-radius: 3px;
-    background: linear-gradient(180deg, #ffb5a1, #FF7A59);
-    transition: height 0.12s ease;
-  }
-  #velora-mini-viz-bar.playing .velora-viz-bars span {
-    animation: veloraWave 0.7s ease-in-out infinite alternate;
-  }
-  #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(2) { animation-delay: 0.15s; }
-  #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(3) { animation-delay: 0.3s; }
-  #velora-mini-viz-bar.playing .velora-viz-bars span:nth-child(4) { animation-delay: 0.45s; }
-  @keyframes veloraWave {
-    0% { height: 4px; }
-    100% { height: 18px; }
-  }
-  #velora-eq-label {
-    color: #ffb5a1;
-    font-size: 11px;
-    font-weight: 700;
-    font-family: system-ui, -apple-system, sans-serif;
-    letter-spacing: 0.4px;
-  }
-
-  /* 4. Equalizer / Bass Boost Drawer Modal */
-  #velora-eq-modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.68);
-    z-index: 99998;
-    align-items: flex-end;
-    justify-content: center;
-    backdrop-filter: blur(5px);
-  }
-  .velora-eq-sheet {
-    background: #1c1614;
-    border-top: 1px solid rgba(255,122,89,0.45);
-    border-radius: 24px 24px 0 0;
-    padding: 20px 20px 28px;
-    width: 100%;
-    max-width: 480px;
-    color: #fff;
-    font-family: system-ui, -apple-system, sans-serif;
-    box-shadow: 0 -10px 40px rgba(0,0,0,0.6);
-  }
-  .velora-eq-presets {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin: 14px 0 18px;
-  }
-  .velora-eq-preset {
-    padding: 8px 6px;
-    border-radius: 10px;
-    border: 1px solid rgba(255,122,89,0.3);
-    background: rgba(255,255,255,0.04);
-    color: #e6dcd8;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .velora-eq-preset.active {
-    background: linear-gradient(135deg, #FF7A59, #ff5533);
-    color: #fff;
-    border-color: transparent;
-  }
-  .velora-slider-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-    font-size: 13px;
-    color: #d6ccc8;
-  }
-  .velora-slider-row input[type="range"] {
-    flex: 1;
-    accent-color: #FF7A59;
-  }
-</style>
-
-<!-- Mini Floating Audio Visualizer + EQ Trigger -->
-<div id="velora-mini-viz-bar" title="Open Equalizer & Bass Boost">
-  <div class="velora-viz-bars">
-    <span></span><span></span><span></span><span></span>
-  </div>
-  <span id="velora-eq-label">EQ</span>
-</div>
-
-<!-- Equalizer & Bass Boost Modal -->
-<div id="velora-eq-modal">
-  <div class="velora-eq-sheet">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="margin:0; color:#FF7A59; font-size:18px;">🎛️ Equalizer & Bass Boost</h3>
-      <button id="velora-eq-close" style="background:transparent; border:none; color:#a89b96; font-size:20px; cursor:pointer;">✕</button>
-    </div>
-
-    <div class="velora-eq-presets">
-      <button class="velora-eq-preset active" data-preset="normal">Normal</button>
-      <button class="velora-eq-preset" data-preset="bass">Bass Boost</button>
-      <button class="velora-eq-preset" data-preset="rap">Rap / Hip-Hop</button>
-      <button class="velora-eq-preset" data-preset="pop">Pop</button>
-    </div>
-
-    <div class="velora-slider-row">
-      <span style="width:74px;">Bass</span>
-      <input id="velora-bass-slider" type="range" min="-6" max="12" value="0">
-      <span id="velora-bass-val" style="width:36px; text-align:right;">0dB</span>
-    </div>
-    <div class="velora-slider-row">
-      <span style="width:74px;">Mid</span>
-      <input id="velora-mid-slider" type="range" min="-6" max="6" value="0">
-      <span id="velora-mid-val" style="width:36px; text-align:right;">0dB</span>
-    </div>
-    <div class="velora-slider-row">
-      <span style="width:74px;">Treble</span>
-      <input id="velora-treble-slider" type="range" min="-6" max="10" value="0">
-      <span id="velora-treble-val" style="width:36px; text-align:right;">0dB</span>
-    </div>
-
-    <p style="margin:12px 0 0; font-size:11px; color:#9e928d; text-align:center;">
-      Tip: Tap "Rap / Hip-Hop" for punchy bass & crisp English Rap vocals.
-    </p>
-  </div>
-</div>
-
-<script>
-  (function() {
-    // 1. Extra English Rap Tracks (Jamendo / Free-to-stream metadata ready)
-    window.VELORA_EXTRA_ENGLISH_RAPS = [
-      { title: "Midnight Flow", artist: "Velora Rap Collective", genre: "English Rap", tag: "rap" },
-      { title: "Street Ambition", artist: "K-Flow", genre: "English Rap", tag: "hiphop" },
-      { title: "No Limits (Freestyle)", artist: "Young Nova", genre: "English Rap", tag: "rap" },
-      { title: "City Lights Cypher", artist: "TreyV", genre: "English Rap", tag: "hiphop" },
-      { title: "Hustle & Heart", artist: "D-Rize", genre: "English Rap", tag: "rap" },
-      { title: "Gold Rush Beats", artist: "Metro Kid", genre: "English Rap", tag: "trap" }
-    ];
-
-    // 2. Visualizer sync with any <audio> element on the page
+    const CURRENT_VERSION = "2.2.0";
+    const JAMENDO_CLIENT_ID = "56d30c95"; // Public demo client id for free Jamendo streams
+    const audio = document.getElementById("audio");
+    const songListEl = document.getElementById("songList");
+    const statusText = document.getElementById("statusText");
+    const listTitle = document.getElementById("listTitle");
+    const playBtn = document.getElementById("playBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const seekBar = document.getElementById("seekBar");
+    const curTime = document.getElementById("curTime");
+    const durTime = document.getElementById("durTime");
+    const pArt = document.getElementById("pArt");
+    const pTitle = document.getElementById("pTitle");
+    const pArtist = document.getElementById("pArtist");
     const vizBar = document.getElementById("velora-mini-viz-bar");
-    const eqModal = document.getElementById("velora-eq-modal");
-    const eqClose = document.getElementById("velora-eq-close");
-    const bassSlider = document.getElementById("velora-bass-slider");
-    const midSlider = document.getElementById("velora-mid-slider");
-    const trebleSlider = document.getElementById("velora-treble-slider");
-    const bassVal = document.getElementById("velora-bass-val");
-    const midVal = document.getElementById("velora-mid-val");
-    const trebleVal = document.getElementById("velora-treble-val");
 
-    let audioCtx, bassFilter, midFilter, trebleFilter, connectedEl;
+    let tracks = [];
+    let currentIndex = -1;
 
-    function initEQ(audioEl) {
-      if (!audioEl || connectedEl === audioEl) return;
+    function fmt(sec) {
+      if (!sec || isNaN(sec)) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return m + ":" + (s < 10 ? "0" : "") + s;
+    }
+
+    async function fetchTracks(tag = "hiphop", query = "") {
+      statusText.textContent = "Loading...";
+      const url = query
+        ? `https://api.jamendo.com/v3.0/tracks/?client_id=${JAMENDO_CLIENT_ID}&format=json&limit=30&search=${encodeURIComponent(query)}`
+        : `https://api.jamendo.com/v3.0/tracks/?client_id=${JAMENDO_CLIENT_ID}&format=json&limit=30&tags=${encodeURIComponent(tag)}&order=popularity_total`;
       try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        audioCtx = audioCtx || new AudioContext();
-        const src = audioCtx.createMediaElementSource(audioEl);
-
-        bassFilter = audioCtx.createBiquadFilter();
-        bassFilter.type = "lowshelf";
-        bassFilter.frequency.value = 120;
-
-        midFilter = audioCtx.createBiquadFilter();
-        midFilter.type = "peaking";
-        midFilter.frequency.value = 1000;
-
-        trebleFilter = audioCtx.createBiquadFilter();
-        trebleFilter.type = "highshelf";
-        trebleFilter.frequency.value = 4000;
-
-        src.connect(bassFilter);
-        bassFilter.connect(midFilter);
-        midFilter.connect(trebleFilter);
-        trebleFilter.connect(audioCtx.destination);
-        connectedEl = audioEl;
-        applyEQ();
+        const res = await fetch(url);
+        const data = await res.json();
+        tracks = (data.results || []).map(t => ({
+          title: t.name || "Untitled",
+          artist: t.artist_name || "Unknown Artist",
+          art: t.album_image || t.image || "",
+          src: t.audio
+        })).filter(t => t.src);
+        renderTracks();
+        statusText.textContent = `${tracks.length} songs`;
       } catch (e) {
-        // Already connected or CORS-restricted stream
+        statusText.textContent = "Network error";
       }
     }
 
+    function renderTracks() {
+      const frag = document.createDocumentFragment();
+      tracks.forEach((t, i) => {
+        const div = document.createElement("div");
+        div.className = "song-card" + (i === currentIndex ? " active" : "");
+        div.innerHTML = `
+          <img class="song-art" loading="lazy" src="${t.art || pArt.src}" alt="" />
+          <div class="song-meta">
+            <div class="song-title">${t.title}</div>
+            <div class="song-artist">${t.artist}</div>
+          </div>
+          <div class="song-play-badge">${i === currentIndex && !audio.paused ? "⏸" : "▶"}</div>
+        `;
+        div.addEventListener("click", () => playTrack(i));
+        frag.appendChild(div);
+      });
+      songListEl.innerHTML = "";
+      songListEl.appendChild(frag);
+    }
+
+    function playTrack(index) {
+      if (!tracks[index]) return;
+      currentIndex = index;
+      const t = tracks[index];
+      audio.src = t.src;
+      pTitle.textContent = t.title;
+      pArtist.textContent = t.artist;
+      pArt.src = t.art || pArt.src;
+      audio.play().catch(() => {});
+      initEQ();
+      renderTracks();
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (!audio.src && tracks.length) return playTrack(0);
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    });
+    prevBtn.addEventListener("click", () => {
+      if (!tracks.length) return;
+      playTrack((currentIndex - 1 + tracks.length) % tracks.length);
+    });
+    nextBtn.addEventListener("click", () => {
+      if (!tracks.length) return;
+      playTrack((currentIndex + 1) % tracks.length);
+    });
+
+    audio.addEventListener("play", () => {
+      playBtn.textContent = "⏸";
+      vizBar.classList.add("playing");
+      renderTracks();
+    });
+    audio.addEventListener("pause", () => {
+      playBtn.textContent = "▶";
+      vizBar.classList.remove("playing");
+      renderTracks();
+    });
+    audio.addEventListener("ended", () => nextBtn.click());
+    audio.addEventListener("timeupdate", () => {
+      curTime.textContent = fmt(audio.currentTime);
+      durTime.textContent = fmt(audio.duration);
+      if (audio.duration) seekBar.value = (audio.currentTime / audio.duration) * 100;
+    });
+    seekBar.addEventListener("input", () => {
+      if (audio.duration) audio.currentTime = (seekBar.value / 100) * audio.duration;
+    });
+
+    // Genre Chips
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        listTitle.textContent = chip.textContent + " Tracks";
+        fetchTracks(chip.dataset.tag, "");
+      });
+    });
+
+    // Search
+    const searchInput = document.getElementById("searchInput");
+    document.getElementById("searchBtn").addEventListener("click", () => {
+      const q = searchInput.value.trim();
+      listTitle.textContent = q ? `Search: ${q}` : "🔥 English Rap Tracks";
+      fetchTracks("hiphop", q);
+    });
+
+    // Ultra-Smooth Touch Wheel (Zero Lag)
+    const wheel = document.getElementById("wheel");
+    const spinBtn = document.getElementById("spinBtn");
+    let angle = 0;
+    let dragging = false;
+    let startAngle = 0;
+
+    function setWheelAngle(deg, smooth = false) {
+      wheel.style.transition = smooth ? "transform 1.1s cubic-bezier(0.2, 0.85, 0.25, 1)" : "none";
+      wheel.style.transform = `translate3d(0,0,0) rotate(${deg}deg)`;
+    }
+    function getPointerAngle(e) {
+      const rect = wheel.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const p = e.touches ? e.touches[0] : e;
+      return Math.atan2(p.clientY - cy, p.clientX - cx) * (180 / Math.PI);
+    }
+    wheel.addEventListener("pointerdown", e => {
+      dragging = true;
+      startAngle = getPointerAngle(e) - angle;
+      wheel.setPointerCapture(e.pointerId);
+    });
+    wheel.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      angle = getPointerAngle(e) - startAngle;
+      setWheelAngle(angle, false);
+    });
+    wheel.addEventListener("pointerup", () => { dragging = false; });
+
+    spinBtn.addEventListener("click", () => {
+      angle += 720 + Math.floor(Math.random() * 360);
+      setWheelAngle(angle, true);
+      if (tracks.length) {
+        setTimeout(() => {
+          const idx = Math.floor(Math.random() * tracks.length);
+          playTrack(idx);
+        }, 900);
+      }
+    });
+
+    // Equalizer & Bass Boost
+    const eqModal = document.getElementById("eqModal");
+    const bassSlider = document.getElementById("bassSlider");
+    const midSlider = document.getElementById("midSlider");
+    const trebleSlider = document.getElementById("trebleSlider");
+    const bassVal = document.getElementById("bassVal");
+    const midVal = document.getElementById("midVal");
+    const trebleVal = document.getElementById("trebleVal");
+    let audioCtx, bassF, midF, trebleF, eqReady = false;
+
+    function initEQ() {
+      if (eqReady) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        const src = audioCtx.createMediaElementSource(audio);
+        bassF = audioCtx.createBiquadFilter(); bassF.type = "lowshelf"; bassF.frequency.value = 120;
+        midF = audioCtx.createBiquadFilter(); midF.type = "peaking"; midF.frequency.value = 1000;
+        trebleF = audioCtx.createBiquadFilter(); trebleF.type = "highshelf"; trebleF.frequency.value = 4000;
+        src.connect(bassF); bassF.connect(midF); midF.connect(trebleF); trebleF.connect(audioCtx.destination);
+        eqReady = true;
+        applyEQ();
+      } catch (e) {}
+    }
     function applyEQ() {
-      const b = Number(bassSlider.value);
-      const m = Number(midSlider.value);
-      const t = Number(trebleSlider.value);
+      const b = Number(bassSlider.value), m = Number(midSlider.value), t = Number(trebleSlider.value);
       bassVal.textContent = (b >= 0 ? "+" : "") + b + "dB";
       midVal.textContent = (m >= 0 ? "+" : "") + m + "dB";
       trebleVal.textContent = (t >= 0 ? "+" : "") + t + "dB";
-      if (bassFilter) bassFilter.gain.value = b;
-      if (midFilter) midFilter.gain.value = m;
-      if (trebleFilter) trebleFilter.gain.value = t;
+      if (bassF) bassF.gain.value = b;
+      if (midF) midF.gain.value = m;
+      if (trebleF) trebleF.gain.value = t;
     }
-
-    const PRESETS = {
-      normal: [0, 0, 0],
-      bass: [8, 0, 2],
-      rap: [7, 2, 5],
-      pop: [3, 2, 4]
-    };
-
-    document.querySelectorAll(".velora-eq-preset").forEach(btn => {
+    const PRESETS = { normal: [0,0,0], bass: [8,0,2], rap: [7,2,5], pop: [3,2,4] };
+    document.querySelectorAll(".eq-preset").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".velora-eq-preset").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".eq-preset").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         const p = PRESETS[btn.dataset.preset] || [0,0,0];
-        bassSlider.value = p[0];
-        midSlider.value = p[1];
-        trebleSlider.value = p[2];
+        bassSlider.value = p[0]; midSlider.value = p[1]; trebleSlider.value = p[2];
         applyEQ();
       });
     });
-
-    [bassSlider, midSlider, trebleSlider].forEach(sl => sl.addEventListener("input", applyEQ));
-
+    [bassSlider, midSlider, trebleSlider].forEach(s => s.addEventListener("input", applyEQ));
     vizBar.addEventListener("click", () => { eqModal.style.display = "flex"; });
-    eqClose.addEventListener("click", () => { eqModal.style.display = "none"; });
-    eqModal.addEventListener("click", (e) => { if (e.target === eqModal) eqModal.style.display = "none"; });
+    document.getElementById("eqClose").addEventListener("click", () => { eqModal.style.display = "none"; });
+    eqModal.addEventListener("click", e => { if (e.target === eqModal) eqModal.style.display = "none"; });
 
-    // Auto-detect play/pause on audio elements
-    setInterval(() => {
-      const audio = document.querySelector("audio");
-      if (!audio) return;
-      if (!audio.paused && !audio.ended) {
-        vizBar.classList.add("playing");
-        initEQ(audio);
-      } else {
-        vizBar.classList.remove("playing");
-      }
-    }, 400);
+    // In-App Update Check
+    async function checkUpdate() {
+      try {
+        const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const saved = localStorage.getItem("velora_version") || CURRENT_VERSION;
+        if (data.version && data.version !== saved) {
+          document.getElementById("updTitle").textContent = data.title || "New Update Available!";
+          document.getElementById("updVer").textContent = "Version " + data.version;
+          document.getElementById("updNotes").textContent = data.notes || "New features and fixes.";
+          const modal = document.getElementById("updateModal");
+          modal.style.display = "flex";
+          document.getElementById("updBtn").onclick = () => {
+            localStorage.setItem("velora_version", data.version);
+            location.reload();
+          };
+          document.getElementById("updLater").onclick = () => { modal.style.display = "none"; };
+        }
+      } catch (e) {}
+    }
 
-    // 3. Faster Welcome Wheel Load (preload optimization)
-    window.addEventListener("DOMContentLoaded", () => {
-      document.querySelectorAll("img").forEach(img => {
-        if (!img.hasAttribute("loading")) img.setAttribute("loading", "lazy");
-      });
-    });
-  })();
-</script>
-<!-- === END VELORA v2.2.0 UPGRADE PACK === -->
-
+    // Boot fast
+    fetchTracks("hiphop");
+    setTimeout(checkUpdate, 2000);
+  </script>
 </body>
 </html>
